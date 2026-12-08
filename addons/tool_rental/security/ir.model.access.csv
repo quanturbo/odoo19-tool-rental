@@ -5,3 +5,4 @@ access_tool_rental_order_user,tool.rental.order user,model_tool_rental_order,gro
 access_tool_rental_order_manager,tool.rental.order manager,model_tool_rental_order,group_tool_rental_manager,1,1,1,1
 access_tool_rental_order_line_user,tool.rental.order.line user,model_tool_rental_order_line,group_tool_rental_user,1,1,1,1
 access_tool_rental_order_line_manager,tool.rental.order.line manager,model_tool_rental_order_line,group_tool_rental_manager,1,1,1,1
+access_tool_rental_late_return_user,tool.rental.late.return user,model_tool_rental_late_return,group_tool_rental_user,1,1,1,0

@@ -1,6 +1,9 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tools import formatLang
+from odoo.tools import format_date, formatLang
+
+OVERDUE_ACTIVITY = "tool_rental.mail_activity_type_overdue"
+LATE_FINE_MULTIPLIER = 1.5
 
 
 class ToolRentalOrder(models.Model):
@@ -9,7 +12,13 @@ class ToolRentalOrder(models.Model):
     _description = "Tool Rental Order"
     _order = "date_start desc, id desc"
 
-    name = fields.Char(string="Number", readonly=True, copy=False, default="New", index=True)
+    name = fields.Char(
+        string="Number",
+        readonly=True,
+        copy=False,
+        default=lambda self: self.env._("New"),
+        index=True,
+    )
     partner_id = fields.Many2one("res.partner", string="Customer", required=True, tracking=True)
     user_id = fields.Many2one(
         "res.users",
@@ -86,7 +95,7 @@ class ToolRentalOrder(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get("name", "New") == "New":
+            if not vals.get("name"):
                 date = fields.Date.to_date(vals.get("date_start")) or fields.Date.context_today(
                     self
                 )
@@ -102,6 +111,7 @@ class ToolRentalOrder(models.Model):
             back_in_time = self.filtered(lambda o: o.is_overdue and o.date_planned_return >= today)
             if back_in_time:
                 back_in_time.write({"is_overdue": False})
+                back_in_time.activity_feedback([OVERDUE_ACTIVITY])
         return res
 
     @api.ondelete(at_uninstall=False)
@@ -157,14 +167,43 @@ class ToolRentalOrder(models.Model):
         self.ensure_one()
         if self.state != "paid":
             raise UserError(self.env._("Only paid orders can be returned."))
-        self._do_return(fields.Date.context_today(self))
+        today = fields.Date.context_today(self)
+        if today > self.date_planned_return:
+            return self._get_late_return_action()
+        self._do_return(today)
         return True
 
-    def _do_return(self, return_date):
+    def action_open_late_return(self):
+        self.ensure_one()
+        if self.state != "paid":
+            raise UserError(self.env._("Only paid orders can be returned."))
+        return self._get_late_return_action()
+
+    def _get_late_return_action(self):
+        action = self.env["ir.actions.act_window"]._for_xml_id(
+            "tool_rental.action_tool_rental_late_return"
+        )
+        action["context"] = {"default_order_id": self.id}
+        return action
+
+    def _do_return(self, return_date, fine_days=0):
         self.ensure_one()
         if self.state != "paid":
             raise UserError(self.env._("Only paid orders can be returned."))
         self.write({"state": "returned", "date_actual_return": return_date, "is_overdue": False})
+        if fine_days > 0:
+            # sudo: lines are locked after handover
+            self.env["tool.rental.order.line"].sudo().create(
+                {
+                    "order_id": self.id,
+                    "is_fine": True,
+                    "name": self.env._("Late return fine (%(days)s days overdue)", days=fine_days),
+                    "days": fine_days,
+                    "daily_rate": self._fine_daily_rate(),
+                    "sequence": 1000,
+                }
+            )
+        self.activity_feedback([OVERDUE_ACTIVITY])
 
     def action_cancel(self):
         if not self.env.su and not self.env.user.has_group("tool_rental.group_tool_rental_manager"):
@@ -172,6 +211,7 @@ class ToolRentalOrder(models.Model):
         if self.filtered(lambda o: o.state not in ("draft", "rented")):
             raise UserError(self.env._("Only draft or rented orders can be cancelled."))
         self.write({"state": "cancelled", "is_overdue": False})
+        self.activity_feedback([OVERDUE_ACTIVITY])
         return True
 
     def _register_payment(self, transaction_id):
@@ -193,3 +233,34 @@ class ToolRentalOrder(models.Model):
             ),
             subtype_xmlid="mail.mt_note",
         )
+
+    def _fine_daily_rate(self):
+        self.ensure_one()
+        rates = self.line_ids.filtered(lambda line: not line.is_fine).mapped("daily_rate")
+        return LATE_FINE_MULTIPLIER * sum(rates)
+
+    @api.model
+    def _cron_mark_overdue(self):
+        today = fields.Date.context_today(self)
+        orders = self.search(
+            [
+                ("state", "in", ("rented", "paid")),
+                ("date_planned_return", "<", today),
+                ("is_overdue", "=", False),
+            ]
+        )
+        orders.write({"is_overdue": True})
+        for order in orders:
+            env = order.with_context(lang=order.user_id.lang).env
+            order.activity_schedule(
+                OVERDUE_ACTIVITY,
+                date_deadline=today,
+                summary=env._("Rental overdue"),
+                note=env._(
+                    "Order %(order)s of %(partner)s was due back on %(date)s.",
+                    order=order.name,
+                    partner=order.partner_id.display_name,
+                    date=format_date(env, order.date_planned_return),
+                ),
+                user_id=order.user_id.id,
+            )

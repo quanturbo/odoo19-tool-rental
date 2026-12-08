@@ -63,7 +63,9 @@
                     <button name="action_rent" string="Hand Over" type="object" class="oe_highlight"
                         invisible="state != 'draft'"/>
                     <button name="action_return" string="Return" type="object" class="oe_highlight"
-                        invisible="state != 'paid'"/>
+                        invisible="state != 'paid' or is_overdue"/>
+                    <button name="action_open_late_return" string="Late Return" type="object" class="oe_highlight"
+                        invisible="state != 'paid' or not is_overdue"/>
                     <button name="action_cancel" string="Cancel" type="object"
                         invisible="state not in ('draft', 'rented')"
                         groups="tool_rental.group_tool_rental_manager"
