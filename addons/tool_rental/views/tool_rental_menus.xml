@@ -17,4 +17,23 @@
         parent="menu_tool_rental_root"
         action="action_tool_rental_item"
         sequence="20"/>
+
+    <menuitem id="menu_tool_rental_config"
+        name="Configuration"
+        parent="menu_tool_rental_root"
+        groups="tool_rental.group_tool_rental_manager"
+        sequence="90"/>
+
+    <menuitem id="menu_tool_rental_settings"
+        name="Settings"
+        parent="menu_tool_rental_config"
+        action="action_tool_rental_config_settings"
+        groups="base.group_system"
+        sequence="10"/>
+
+    <menuitem id="menu_tool_rental_webhook_log"
+        name="Webhook Log"
+        parent="menu_tool_rental_config"
+        action="action_tool_rental_webhook_log"
+        sequence="20"/>
 </odoo>
