@@ -15,4 +15,6 @@ env.ref("base.main_company").currency_id = uah
 env["res.lang"]._activate_lang("uk_UA")
 env.ref("base.user_admin").lang = "uk_UA"
 
+# committed together with the settings above, the entrypoint runs this script until it is set
+params.set_param("tool_rental.bootstrap_done", "1")
 env.cr.commit()

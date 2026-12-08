@@ -1,5 +1,10 @@
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
+
+from .tool_rental_order import without_default_context
+
+# the state follows the order, fine lines are added by the late return
+LINE_PROTECTED_FIELDS = ("state", "is_fine")
 
 
 class ToolRentalOrderLine(models.Model):
@@ -62,13 +67,21 @@ class ToolRentalOrderLine(models.Model):
         if not self.env.su and any(order.state != "draft" for order in orders):
             raise UserError(self.env._("Tools can only be changed while the order is a draft."))
 
+    def _check_protected_fields(self, vals):
+        if not self.env.su and any(vals.get(fname) for fname in LINE_PROTECTED_FIELDS):
+            raise AccessError(self.env._("Fine lines and the line status cannot be set by hand."))
+
     @api.model_create_multi
     def create(self, vals_list):
+        self = without_default_context(self, LINE_PROTECTED_FIELDS)
+        for vals in vals_list:
+            self._check_protected_fields(vals)
         order_ids = {vals["order_id"] for vals in vals_list if vals.get("order_id")}
         self._check_order_editable(self.env["tool.rental.order"].browse(order_ids))
         return super().create(vals_list)
 
     def write(self, vals):
+        self._check_protected_fields(vals)
         self._check_order_editable(self.order_id)
         return super().write(vals)
 

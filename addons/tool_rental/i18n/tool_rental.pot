@@ -6,14 +6,20 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261203\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 13:55+0000\n"
-"PO-Revision-Date: 2026-12-08 13:55+0000\n"
+"POT-Creation-Date: 2026-12-08 20:30+0000\n"
+"PO-Revision-Date: 2026-12-08 20:30+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
+
+#. module: tool_rental
+#. odoo-python
+#: code:addons/tool_rental/models/tool_rental_item.py:0
+msgid "%s (copy)"
+msgstr ""
 
 #. module: tool_rental
 #: model:ir.actions.report,print_report_name:tool_rental.action_report_tool_rental_handover
@@ -271,6 +277,7 @@ msgid "Discard"
 msgstr ""
 
 #. module: tool_rental
+#: model:ir.model.fields,field_description:tool_rental.field_report_tool_rental_report_tool_rental_handover__display_name
 #: model:ir.model.fields,field_description:tool_rental.field_res_config_settings__display_name
 #: model:ir.model.fields,field_description:tool_rental.field_res_partner__display_name
 #: model:ir.model.fields,field_description:tool_rental.field_tool_rental_item__display_name
@@ -308,6 +315,12 @@ msgid "Fine Amount"
 msgstr ""
 
 #. module: tool_rental
+#. odoo-python
+#: code:addons/tool_rental/models/tool_rental_order_line.py:0
+msgid "Fine lines and the line status cannot be set by hand."
+msgstr ""
+
+#. module: tool_rental
 #: model:ir.model.fields,field_description:tool_rental.field_tool_rental_order__message_follower_ids
 msgid "Followers"
 msgstr ""
@@ -325,11 +338,6 @@ msgstr ""
 #. module: tool_rental
 #: model:ir.model.fields,field_description:tool_rental.field_tool_rental_webhook_log__http_status
 msgid "HTTP Status"
-msgstr ""
-
-#. module: tool_rental
-#: model_terms:ir.ui.view,arch_db:tool_rental.report_tool_rental_handover_document
-msgid "Hammer drill"
 msgstr ""
 
 #. module: tool_rental
@@ -354,6 +362,7 @@ msgid "Has Message"
 msgstr ""
 
 #. module: tool_rental
+#: model:ir.model.fields,field_description:tool_rental.field_report_tool_rental_report_tool_rental_handover__id
 #: model:ir.model.fields,field_description:tool_rental.field_res_config_settings__id
 #: model:ir.model.fields,field_description:tool_rental.field_res_partner__id
 #: model:ir.model.fields,field_description:tool_rental.field_tool_rental_item__id
@@ -362,11 +371,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:tool_rental.field_tool_rental_order_line__id
 #: model:ir.model.fields,field_description:tool_rental.field_tool_rental_webhook_log__id
 msgid "ID"
-msgstr ""
-
-#. module: tool_rental
-#: model_terms:ir.ui.view,arch_db:tool_rental.report_tool_rental_handover_document
-msgid "INV-001"
 msgstr ""
 
 #. module: tool_rental
@@ -398,11 +402,6 @@ msgstr ""
 #. module: tool_rental
 #: model:ir.model.fields.selection,name:tool_rental.selection__tool_rental_webhook_log__result__invalid_signature
 msgid "Invalid Signature"
-msgstr ""
-
-#. module: tool_rental
-#: model_terms:ir.ui.view,arch_db:tool_rental.report_tool_rental_handover_document
-msgid "Inventory No."
 msgstr ""
 
 #. module: tool_rental
@@ -588,6 +587,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/tool_rental/models/tool_rental_order.py:0
 msgid "Only rented orders can be paid."
+msgstr ""
+
+#. module: tool_rental
+#. odoo-python
+#: code:addons/tool_rental/models/tool_rental_order.py:0
+msgid "Only the order buttons and the payment can change: %(fields)s"
 msgstr ""
 
 #. module: tool_rental
@@ -860,6 +865,12 @@ msgid "The daily rate cannot be negative."
 msgstr ""
 
 #. module: tool_rental
+#. odoo-python
+#: code:addons/tool_rental/report/tool_rental_handover_report.py:0
+msgid "The handover act exists only for handed over orders: %(orders)s"
+msgstr ""
+
+#. module: tool_rental
 #: model:ir.model.constraint,message:tool_rental.constraint_tool_rental_item_inventory_number_uniq
 msgid "The inventory number must be unique."
 msgstr ""
@@ -937,6 +948,7 @@ msgid "Tool"
 msgstr ""
 
 #. module: tool_rental
+#: model:ir.model,name:tool_rental.model_report_tool_rental_report_tool_rental_handover
 #: model_terms:ir.ui.view,arch_db:tool_rental.report_tool_rental_handover_document
 msgid "Tool Handover Act"
 msgstr ""
@@ -1013,6 +1025,11 @@ msgstr ""
 #. module: tool_rental
 #: model_terms:ir.ui.view,arch_db:tool_rental.res_config_settings_view_form
 msgid "Webhook Secret"
+msgstr ""
+
+#. module: tool_rental
+#: model_terms:ir.ui.view,arch_db:tool_rental.report_tool_rental_handover_document
+msgid "[INV-001] Hammer drill"
 msgstr ""
 
 #. module: tool_rental

@@ -69,7 +69,7 @@
                     <button name="%(tool_rental.action_report_tool_rental_handover)d" string="Print Handover Act"
                         type="action" invisible="state in ('draft', 'cancelled')"/>
                     <button name="action_cancel" string="Cancel" type="object"
-                        invisible="state not in ('draft', 'rented')"
+                        invisible="state not in ('draft', 'rented') or not id"
                         groups="tool_rental.group_tool_rental_manager"
                         confirm="Are you sure you want to cancel this rental order?"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,rented,paid,returned"/>
@@ -97,7 +97,7 @@
                     <notebook>
                         <page string="Tools" name="tools">
                             <field name="line_ids" readonly="state != 'draft'"
-                                context="{'default_days': rental_days}">
+                                context="{'default_days': rental_days or 1}">
                                 <list editable="bottom" decoration-danger="is_fine">
                                     <field name="sequence" widget="handle"/>
                                     <field name="item_id" domain="[('is_available', '=', True)]"
@@ -143,6 +143,7 @@
                 <field name="user_id"/>
                 <field name="line_ids" string="Tool" filter_domain="[('line_ids.item_id', 'ilike', self)]"/>
                 <filter string="My Orders" name="my_orders" domain="[('user_id', '=', uid)]"/>
+                <separator/>
                 <filter string="Overdue" name="overdue" domain="[('is_overdue', '=', True)]"/>
                 <separator/>
                 <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>

@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 
 from odoo import SUPERUSER_ID, http
 from odoo.exceptions import LockError
@@ -129,9 +130,18 @@ class ToolRentalWebhook(http.Controller):
             value = payload.get(key)
             if not isinstance(value, str) or not value.strip():
                 return payload, f"Field '{key}' must be a non-empty string."
+            if "\x00" in value:
+                return payload, f"Field '{key}' contains a NUL character."
         amount = payload.get("amount")
         if isinstance(amount, bool) or not isinstance(amount, (int, float)):
             return payload, "Field 'amount' must be a number."
+        # json accepts NaN, Infinity and integers of any size
+        try:
+            finite = math.isfinite(amount) and abs(amount) < 1e15
+        except OverflowError:
+            finite = False
+        if not finite:
+            return payload, "Field 'amount' is out of range."
         return payload, None
 
     def _check_signature(self, secret, body, signature):
@@ -141,7 +151,8 @@ class ToolRentalWebhook(http.Controller):
         return hmac.compare_digest(expected.encode(), signature.strip().lower().encode())
 
     def _text(self, value):
-        return value if isinstance(value, str) else False
+        # PostgreSQL text can't hold NUL, the log row must still be written
+        return value.replace("\x00", "") if isinstance(value, str) else False
 
     def _respond(self, log_vals, http_status, result, message, **data):
         # sudo: the public user has no access to the log, rejected requests are logged too

@@ -121,6 +121,74 @@ class TestRentalOrder(ToolRentalCommon):
         with self.assertRaises(UserError):
             order.action_rent()
 
+    def test_status_fields_closed_to_plain_writes(self):
+        order = self._create_order(self.drill)
+        order.action_rent()
+        for vals in (
+            {"state": "cancelled"},
+            {"state": "draft"},
+            {"state": "paid", "payment_transaction_id": "tx_fake"},
+            {"is_overdue": True},
+            {"amount_total": 1},
+            {"name": "RENT/2026/9999"},
+        ):
+            with self.assertRaises(AccessError, msg=vals):
+                order.write(vals)
+        with self.assertRaises(AccessError):
+            order.with_user(self.manager).write({"state": "cancelled"})
+        self.assertEqual(order.state, "rented")
+        self.assertEqual(order.amount_total, 300)
+
+        Order = self.env["tool.rental.order"].with_user(self.rental_user)
+        vals = {
+            "partner_id": self.customer.id,
+            "date_start": "2026-03-02",
+            "date_planned_return": "2026-03-05",
+        }
+        with self.assertRaises(AccessError):
+            Order.create({**vals, "state": "paid"})
+        draft = Order.create({**vals, "state": "draft"})
+        with self.assertRaises(AccessError):
+            draft.line_ids = [Command.create({"name": "Fine", "is_fine": True, "daily_rate": 1})]
+        with self.assertRaises(AccessError):
+            draft.line_ids = [Command.create({"item_id": self.saw.id, "state": "rented"})]
+
+        # context defaults are applied after create() has checked vals
+        sneaky = Order.with_context(
+            default_state="paid", default_payment_transaction_id="tx_ctx", default_is_overdue=True
+        ).create(vals)
+        self.assertEqual(sneaky.state, "draft")
+        self.assertFalse(sneaky.payment_transaction_id)
+        self.assertFalse(sneaky.is_overdue)
+        line = (
+            self.env["tool.rental.order.line"]
+            .with_user(self.rental_user)
+            .with_context(default_is_fine=True, default_state="rented")
+            .create({"order_id": sneaky.id, "item_id": self.saw.id})
+        )
+        self.assertFalse(line.is_fine)
+        self.assertEqual(line.state, "draft")
+
+    def test_duplicate_tool(self):
+        first, second = self.drill.copy(), self.drill.copy()
+        self.assertEqual(first.inventory_number, "TST-001 (copy)")
+        self.assertEqual(second.inventory_number, "TST-001 (copy) 2")
+        self.assertTrue(first.is_available)
+
+    def test_handover_act_only_for_handed_over_orders(self):
+        order = self._create_order(self.drill)
+        Report = self.env["ir.actions.report"].with_user(self.rental_user)
+        report = "tool_rental.action_report_tool_rental_handover"
+        with self.assertRaises(UserError):
+            Report._render_qweb_html(report, order.ids)
+        order.action_rent()
+        html, _ = Report._render_qweb_html(report, order.ids)
+        self.assertIn(order.name, html.decode())
+        self.assertIn("[TST-001] Hammer drill", html.decode())
+        order.with_user(self.manager).action_cancel()
+        with self.assertRaises(UserError):
+            Report._render_qweb_html(report, order.ids)
+
     def test_lines_locked_after_handover(self):
         order = self._create_order(self.drill)
         order.action_rent()

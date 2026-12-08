@@ -4,6 +4,30 @@ from odoo.tools import format_date, formatLang
 
 OVERDUE_ACTIVITY = "tool_rental.mail_activity_type_overdue"
 LATE_FINE_MULTIPLIER = 1.5
+# changed only by the order buttons, the cron and the payment webhook
+PROTECTED_FIELDS = frozenset(
+    {
+        "name",
+        "state",
+        "is_overdue",
+        "date_actual_return",
+        "payment_transaction_id",
+        "payment_date",
+        "amount_total",
+    }
+)
+
+
+def without_default_context(records, fnames):
+    """Drop context defaults of fnames: they are applied after create() has checked vals."""
+    if records.env.su:
+        return records
+    context = {
+        key: value
+        for key, value in records.env.context.items()
+        if not (key.startswith("default_") and key.removeprefix("default_") in fnames)
+    }
+    return records.with_env(records.env(context=context))
 
 
 class ToolRentalOrder(models.Model):
@@ -94,7 +118,13 @@ class ToolRentalOrder(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        self = without_default_context(self, PROTECTED_FIELDS)
         for vals in vals_list:
+            self._check_protected_fields(
+                key
+                for key, value in vals.items()
+                if key in PROTECTED_FIELDS and value and not (key == "state" and value == "draft")
+            )
             if not vals.get("name"):
                 date = fields.Date.to_date(vals.get("date_start")) or fields.Date.context_today(
                     self
@@ -105,14 +135,34 @@ class ToolRentalOrder(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        self._check_protected_fields(vals)
         res = super().write(vals)
         if "date_planned_return" in vals:
             today = fields.Date.context_today(self)
             back_in_time = self.filtered(lambda o: o.is_overdue and o.date_planned_return >= today)
             if back_in_time:
-                back_in_time.write({"is_overdue": False})
+                back_in_time._write_protected({"is_overdue": False})
                 back_in_time.activity_feedback([OVERDUE_ACTIVITY])
         return res
+
+    def _check_protected_fields(self, fnames):
+        protected = PROTECTED_FIELDS.intersection(fnames)
+        if protected and not self.env.su:
+            raise AccessError(
+                self.env._(
+                    "Only the order buttons and the payment can change: %(fields)s",
+                    fields=", ".join(
+                        self._fields[fname]._description_string(self.env)
+                        for fname in sorted(protected)
+                    ),
+                )
+            )
+
+    def _write_protected(self, vals):
+        self.check_access("write")
+        # sudo: plain writes of these fields are refused (_check_protected_fields),
+        # the caller has checked the state and the group, the uid and the tracking author stay
+        return self.sudo().write(vals)
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_active(self):
@@ -160,7 +210,7 @@ class ToolRentalOrder(models.Model):
                     ),
                 )
             )
-        self.write({"state": "rented"})
+        self._write_protected({"state": "rented"})
         return True
 
     def action_return(self):
@@ -190,7 +240,9 @@ class ToolRentalOrder(models.Model):
         self.ensure_one()
         if self.state != "paid":
             raise UserError(self.env._("Only paid orders can be returned."))
-        self.write({"state": "returned", "date_actual_return": return_date, "is_overdue": False})
+        self._write_protected(
+            {"state": "returned", "date_actual_return": return_date, "is_overdue": False}
+        )
         if fine_days > 0:
             # sudo: lines are locked after handover
             self.env["tool.rental.order.line"].sudo().create(
@@ -210,7 +262,7 @@ class ToolRentalOrder(models.Model):
             raise AccessError(self.env._("Only rental managers can cancel orders."))
         if self.filtered(lambda o: o.state not in ("draft", "rented")):
             raise UserError(self.env._("Only draft or rented orders can be cancelled."))
-        self.write({"state": "cancelled", "is_overdue": False})
+        self._write_protected({"state": "cancelled", "is_overdue": False})
         self.activity_feedback([OVERDUE_ACTIVITY])
         return True
 
@@ -218,7 +270,7 @@ class ToolRentalOrder(models.Model):
         self.ensure_one()
         if self.state != "rented":
             raise UserError(self.env._("Only rented orders can be paid."))
-        self.write(
+        self._write_protected(
             {
                 "state": "paid",
                 "payment_transaction_id": transaction_id,
@@ -249,7 +301,7 @@ class ToolRentalOrder(models.Model):
                 ("is_overdue", "=", False),
             ]
         )
-        orders.write({"is_overdue": True})
+        orders._write_protected({"is_overdue": True})
         for order in orders:
             env = order.with_context(lang=order.user_id.lang).env
             order.activity_schedule(

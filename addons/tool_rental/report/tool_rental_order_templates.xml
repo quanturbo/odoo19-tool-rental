@@ -12,29 +12,30 @@
             <div class="page">
                 <h2>Tool Handover Act <span t-field="o.name">RENT/2026/0001</span></h2>
 
-                <div class="row mt-4 mb-4">
-                    <div class="col-3">
-                        <strong>Customer</strong>
-                        <div t-field="o.partner_id.name">Customer</div>
-                    </div>
-                    <div class="col-3">
-                        <strong>Responsible</strong>
-                        <div t-field="o.user_id.name">Mitchell Admin</div>
-                    </div>
-                    <div class="col-3">
-                        <strong>Handover Date</strong>
-                        <div t-field="o.date_start">2026-01-10</div>
-                    </div>
-                    <div class="col-3">
-                        <strong>Planned Return</strong>
-                        <div t-field="o.date_planned_return">2026-01-15</div>
-                    </div>
-                </div>
+                <table class="table table-borderless mt-4 mb-4" style="table-layout: fixed;">
+                    <tr>
+                        <td class="ps-0 pe-3" style="width: 25%;">
+                            <strong>Customer</strong>
+                            <div t-field="o.partner_id.name">Customer</div>
+                        </td>
+                        <td class="ps-0 pe-3" style="width: 25%;">
+                            <strong>Responsible</strong>
+                            <div t-field="o.user_id.name">Mitchell Admin</div>
+                        </td>
+                        <td class="ps-0 pe-3" style="width: 25%;">
+                            <strong>Handover Date</strong>
+                            <div t-field="o.date_start">2026-01-10</div>
+                        </td>
+                        <td class="ps-0 pe-0" style="width: 25%;">
+                            <strong>Planned Return</strong>
+                            <div t-field="o.date_planned_return">2026-01-15</div>
+                        </td>
+                    </tr>
+                </table>
 
                 <table class="table table-sm o_main_table">
                     <thead>
                         <tr>
-                            <th class="text-start">Inventory No.</th>
                             <th class="text-start">Tool</th>
                             <th class="text-end">Days</th>
                             <th class="text-end">Daily Rate</th>
@@ -43,8 +44,7 @@
                     </thead>
                     <tbody>
                         <tr t-foreach="tool_lines" t-as="line">
-                            <td><span t-field="line.item_id.inventory_number">INV-001</span></td>
-                            <td><span t-field="line.item_id.name">Hammer drill</span></td>
+                            <td><span t-field="line.name">[INV-001] Hammer drill</span></td>
                             <td class="text-end"><span t-field="line.days">5</span></td>
                             <td class="text-end">
                                 <span t-field="line.daily_rate"

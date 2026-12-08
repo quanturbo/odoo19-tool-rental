@@ -158,6 +158,10 @@ class TestPaymentWebhook(ToolRentalCommon, HttpCase):
         for payload in (
             self._payload(amount="1050"),
             {key: value for key, value in self._payload().items() if key != "transaction_id"},
+            self._payload(amount=float("nan")),
+            self._payload(amount=float("inf")),
+            self._payload(amount=10**400),
+            self._payload(transaction_id="tx\x00nul"),
         ):
             response, log = self._post(payload)
             self.assertEqual(response.status_code, 400, payload)

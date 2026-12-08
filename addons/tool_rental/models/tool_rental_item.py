@@ -35,6 +35,23 @@ class ToolRentalItem(models.Model):
         "CHECK(daily_rate >= 0)", "The daily rate cannot be negative."
     )
 
+    def copy_data(self, default=None):
+        vals_list = super().copy_data(default)
+        # sudo: the number is unique in the whole table, whatever the user can see
+        Item = self.sudo().with_context(active_test=False)
+        taken = set()
+        for item, vals in zip(self, vals_list, strict=True):
+            if vals.get("inventory_number"):
+                continue
+            base = self.env._("%s (copy)", item.inventory_number)
+            number, counter = base, 1
+            while number in taken or Item.search_count([("inventory_number", "=", number)]):
+                counter += 1
+                number = f"{base} {counter}"
+            taken.add(number)
+            vals["inventory_number"] = number
+        return vals_list
+
     @api.depends("name", "inventory_number")
     def _compute_display_name(self):
         for item in self:
