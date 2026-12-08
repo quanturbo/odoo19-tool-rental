@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_tool_rental_handover_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="o.with_context(lang=o.partner_id.lang)"/>
+            <t t-set="address">
+                <div t-field="o.partner_id"
+                    t-options='{"widget": "contact", "fields": ["address", "name", "phone", "email"], "no_marker": True}'/>
+            </t>
+            <t t-set="tool_lines" t-value="o.line_ids.filtered(lambda l: not l.is_fine)"/>
+            <t t-set="fine_lines" t-value="o.line_ids - tool_lines"/>
+            <div class="page">
+                <h2>Tool Handover Act <span t-field="o.name">RENT/2026/0001</span></h2>
+
+                <div class="row mt-4 mb-4">
+                    <div class="col-3">
+                        <strong>Customer</strong>
+                        <div t-field="o.partner_id.name">Customer</div>
+                    </div>
+                    <div class="col-3">
+                        <strong>Responsible</strong>
+                        <div t-field="o.user_id.name">Mitchell Admin</div>
+                    </div>
+                    <div class="col-3">
+                        <strong>Handover Date</strong>
+                        <div t-field="o.date_start">2026-01-10</div>
+                    </div>
+                    <div class="col-3">
+                        <strong>Planned Return</strong>
+                        <div t-field="o.date_planned_return">2026-01-15</div>
+                    </div>
+                </div>
+
+                <table class="table table-sm o_main_table">
+                    <thead>
+                        <tr>
+                            <th class="text-start">Inventory No.</th>
+                            <th class="text-start">Tool</th>
+                            <th class="text-end">Days</th>
+                            <th class="text-end">Daily Rate</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="tool_lines" t-as="line">
+                            <td><span t-field="line.item_id.inventory_number">INV-001</span></td>
+                            <td><span t-field="line.item_id.name">Hammer drill</span></td>
+                            <td class="text-end"><span t-field="line.days">5</span></td>
+                            <td class="text-end">
+                                <span t-field="line.daily_rate"
+                                    t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                            <td class="text-end">
+                                <span t-field="line.subtotal"
+                                    t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="row justify-content-end">
+                    <div class="col-5">
+                        <table class="table table-sm table-borderless">
+                            <tr t-foreach="fine_lines" t-as="line">
+                                <td><span t-field="line.name">Late return fine</span></td>
+                                <td class="text-end">
+                                    <span t-field="line.subtotal"
+                                        t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                </td>
+                            </tr>
+                            <tr class="border-top fw-bold">
+                                <td>Total</td>
+                                <td class="text-end">
+                                    <span t-field="o.amount_total"
+                                        t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <p class="mt-4">
+                    The tools listed above were handed over to the customer in working order and complete.
+                    The customer undertakes to return them no later than
+                    <span t-field="o.date_planned_return">2026-01-15</span>.
+                    A late return is charged at 1.5 times the daily rate for each day of delay.
+                </p>
+
+                <div class="row mt-5" style="page-break-inside: avoid;">
+                    <div class="col-5">
+                        <strong>Handed over by</strong>
+                        <div class="mt-5 border-bottom border-dark"/>
+                        <div class="small text-muted" t-field="o.user_id.name">Mitchell Admin</div>
+                    </div>
+                    <div class="col-5 offset-2">
+                        <strong>Received by</strong>
+                        <div class="mt-5 border-bottom border-dark"/>
+                        <div class="small text-muted" t-field="o.partner_id.name">Customer</div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_tool_rental_handover">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="tool_rental.report_tool_rental_handover_document" t-lang="o.partner_id.lang"/>
+            </t>
+        </t>
+    </template>
+</odoo>

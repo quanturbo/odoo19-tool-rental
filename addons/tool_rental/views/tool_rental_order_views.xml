@@ -66,6 +66,8 @@
                         invisible="state != 'paid' or is_overdue"/>
                     <button name="action_open_late_return" string="Late Return" type="object" class="oe_highlight"
                         invisible="state != 'paid' or not is_overdue"/>
+                    <button name="%(tool_rental.action_report_tool_rental_handover)d" string="Print Handover Act"
+                        type="action" invisible="state in ('draft', 'cancelled')"/>
                     <button name="action_cancel" string="Cancel" type="object"
                         invisible="state not in ('draft', 'rented')"
                         groups="tool_rental.group_tool_rental_manager"

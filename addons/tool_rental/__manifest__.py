@@ -12,6 +12,8 @@
         "data/ir_sequence_data.xml",
         "data/mail_activity_type_data.xml",
         "data/ir_cron_data.xml",
+        "report/tool_rental_order_reports.xml",
+        "report/tool_rental_order_templates.xml",
         "wizard/tool_rental_late_return_views.xml",
         "views/tool_rental_item_views.xml",
         "views/tool_rental_order_views.xml",
