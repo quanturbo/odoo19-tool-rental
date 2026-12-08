@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="tool_rental_order_view_list" model="ir.ui.view">
+        <field name="name">tool.rental.order.list</field>
+        <field name="model">tool.rental.order</field>
+        <field name="arch" type="xml">
+            <list string="Rental Orders" decoration-danger="is_overdue" sample="1">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="date_start"/>
+                <field name="date_planned_return"/>
+                <field name="date_actual_return" optional="hide"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="is_overdue" optional="show"/>
+                <field name="activity_ids" widget="list_activity" optional="hide"/>
+                <field name="state" widget="badge"
+                    decoration-info="state == 'draft'"
+                    decoration-warning="state == 'rented'"
+                    decoration-success="state == 'paid'"
+                    decoration-muted="state in ('returned', 'cancelled')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="tool_rental_order_view_kanban" model="ir.ui.view">
+        <field name="name">tool.rental.order.kanban</field>
+        <field name="model">tool.rental.order</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" records_draggable="0" quick_create="0" sample="1">
+                <field name="currency_id"/>
+                <field name="is_overdue"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex">
+                            <field name="name" class="fw-bold fs-5"/>
+                            <span t-if="record.is_overdue.raw_value" class="badge text-bg-danger ms-auto">Overdue</span>
+                        </div>
+                        <field name="partner_id"/>
+                        <div class="text-muted">
+                            Return by <field name="date_planned_return"/>
+                        </div>
+                        <footer>
+                            <div class="d-flex">
+                                <field name="activity_ids" widget="kanban_activity"/>
+                                <field name="amount_total" class="ms-2 fw-bold"/>
+                            </div>
+                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="tool_rental_order_view_form" model="ir.ui.view">
+        <field name="name">tool.rental.order.form</field>
+        <field name="model">tool.rental.order</field>
+        <field name="arch" type="xml">
+            <form string="Rental Order">
+                <header>
+                    <button name="action_rent" string="Hand Over" type="object" class="oe_highlight"
+                        invisible="state != 'draft'"/>
+                    <button name="action_return" string="Return" type="object" class="oe_highlight"
+                        invisible="state != 'paid'"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                        invisible="state not in ('draft', 'rented')"
+                        groups="tool_rental.group_tool_rental_manager"
+                        confirm="Are you sure you want to cancel this rental order?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,rented,paid,returned"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Overdue" bg_color="text-bg-danger" invisible="not is_overdue"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="user_id" widget="many2one_avatar_user" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="date_start" readonly="state != 'draft'"/>
+                            <field name="date_planned_return" readonly="state not in ('draft', 'rented', 'paid')"/>
+                            <field name="date_actual_return" invisible="not date_actual_return"/>
+                            <field name="rental_days" invisible="1"/>
+                            <field name="is_overdue" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Tools" name="tools">
+                            <field name="line_ids" readonly="state != 'draft'"
+                                context="{'default_days': rental_days}">
+                                <list editable="bottom" decoration-danger="is_fine">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="item_id" domain="[('is_available', '=', True)]"
+                                        options="{'no_create': True}" required="not is_fine"/>
+                                    <field name="name"/>
+                                    <field name="days"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="daily_rate"/>
+                                    <field name="subtotal"/>
+                                    <field name="is_fine" column_invisible="True"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="amount_total" class="oe_subtotal_footer_separator"/>
+                            </group>
+                            <div class="clearfix"/>
+                        </page>
+                        <page string="Payment" name="payment" invisible="state not in ('paid', 'returned')">
+                            <group>
+                                <group>
+                                    <field name="payment_transaction_id"/>
+                                    <field name="payment_date"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" placeholder="Condition of the tools, deposit, agreements..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="tool_rental_order_view_search" model="ir.ui.view">
+        <field name="name">tool.rental.order.search</field>
+        <field name="model">tool.rental.order</field>
+        <field name="arch" type="xml">
+            <search string="Rental Orders">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="user_id"/>
+                <field name="line_ids" string="Tool" filter_domain="[('line_ids.item_id', 'ilike', self)]"/>
+                <filter string="My Orders" name="my_orders" domain="[('user_id', '=', uid)]"/>
+                <filter string="Overdue" name="overdue" domain="[('is_overdue', '=', True)]"/>
+                <separator/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Rented" name="rented" domain="[('state', '=', 'rented')]"/>
+                <filter string="Paid" name="paid" domain="[('state', '=', 'paid')]"/>
+                <filter string="Returned" name="returned" domain="[('state', '=', 'returned')]"/>
+                <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
+                <separator/>
+                <filter string="Handover Date" name="filter_date_start" date="date_start"/>
+                <group>
+                    <filter string="Customer" name="group_by_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Responsible" name="group_by_user" context="{'group_by': 'user_id'}"/>
+                    <filter string="Status" name="group_by_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_tool_rental_order" model="ir.actions.act_window">
+        <field name="name">Rental Orders</field>
+        <field name="res_model">tool.rental.order</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first rental order
+            </p>
+            <p>
+                Pick a customer and the tools, hand them over, and track the payment and the return.
+            </p>
+        </field>
+    </record>
+</odoo>

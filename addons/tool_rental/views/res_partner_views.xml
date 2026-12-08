@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_partner_view_form_inherit_tool_rental" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.tool.rental</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_rental_orders" type="object" class="oe_stat_button"
+                    icon="fa-wrench" groups="tool_rental.group_tool_rental_user">
+                    <field name="rental_order_count" string="Rentals" widget="statinfo"/>
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_tool_rental_root"
+        name="Tool Rental"
+        web_icon="tool_rental,static/description/icon.png"
+        groups="tool_rental.group_tool_rental_user"
+        sequence="45"/>
+
+    <menuitem id="menu_tool_rental_orders"
+        name="Orders"
+        parent="menu_tool_rental_root"
+        action="action_tool_rental_order"
+        sequence="10"/>
+
+    <menuitem id="menu_tool_rental_items"
+        name="Tools"
+        parent="menu_tool_rental_root"
+        action="action_tool_rental_item"
+        sequence="20"/>
+</odoo>

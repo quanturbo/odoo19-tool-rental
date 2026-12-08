@@ -1,0 +1,17 @@
+.env
+
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+
+*.sql
+*.sql.gz
+*.dump
+*.zip
+*.log
+
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="tool_rental_item_view_list" model="ir.ui.view">
+        <field name="name">tool.rental.item.list</field>
+        <field name="model">tool.rental.item</field>
+        <field name="arch" type="xml">
+            <list string="Tools">
+                <field name="inventory_number"/>
+                <field name="name"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="daily_rate"/>
+                <field name="is_available" widget="boolean"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="tool_rental_item_view_form" model="ir.ui.view">
+        <field name="name">tool.rental.item.form</field>
+        <field name="model">tool.rental.item</field>
+        <field name="arch" type="xml">
+            <form string="Tool">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Hammer drill"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="inventory_number"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="daily_rate"/>
+                        </group>
+                        <group>
+                            <field name="is_available"/>
+                            <field name="current_order_id" invisible="is_available" options="{'no_open': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Rental History" name="rental_history">
+                            <field name="order_line_ids" readonly="1">
+                                <list>
+                                    <field name="order_id"/>
+                                    <field name="days"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="subtotal"/>
+                                    <field name="state" widget="badge"
+                                        decoration-info="state == 'draft'"
+                                        decoration-warning="state == 'rented'"
+                                        decoration-success="state == 'paid'"
+                                        decoration-muted="state in ('returned', 'cancelled')"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="tool_rental_item_view_search" model="ir.ui.view">
+        <field name="name">tool.rental.item.search</field>
+        <field name="model">tool.rental.item</field>
+        <field name="arch" type="xml">
+            <search string="Tools">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('inventory_number', 'ilike', self)]"/>
+                <field name="inventory_number"/>
+                <filter string="Available" name="available" domain="[('is_available', '=', True)]"/>
+                <filter string="Rented Out" name="rented_out" domain="[('is_available', '=', False)]"/>
+                <separator/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_tool_rental_item" model="ir.actions.act_window">
+        <field name="name">Tools</field>
+        <field name="res_model">tool.rental.item</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Add your first rental tool
+            </p>
+            <p>
+                Register each tool with its inventory number and daily rate.
+            </p>
+        </field>
+    </record>
+</odoo>
